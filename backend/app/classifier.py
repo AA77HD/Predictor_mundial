@@ -45,28 +45,11 @@ def aggregate_stats(matches: list[dict[str, Any]]) -> dict:
         totals["fouls"] += float(stats.get("Fouls", 0) or 0)
         totals["shots_on_target"] += float(stats.get("Shots on Goal", 0) or 0)
 
-        # Goals - need to figure out home/away
-        home_goals = (goals.get("home") or 0)
-        away_goals = (goals.get("away") or 0)
-        team_id_in_fixture = _get_team_id(m)
-        home_team_id = m.get("teams", {}).get("home", {}).get("id")
-        if team_id_in_fixture and team_id_in_fixture == home_team_id:
-            totals["goals_for"] += home_goals
-            totals["goals_against"] += away_goals
-        else:
-            totals["goals_for"] += away_goals
-            totals["goals_against"] += home_goals
+        # Goals already resolved to for/against by football_api.fetch_last_matches
+        totals["goals_for"] += float(goals.get("for", goals.get("home", 0)) or 0)
+        totals["goals_against"] += float(goals.get("against", goals.get("away", 0)) or 0)
 
     return {k: round(v / count, 2) for k, v in totals.items()}
-
-
-def _get_team_id(match: dict) -> int | None:
-    """Try to extract team_id from fixture teams."""
-    teams = match.get("teams", {})
-    # We fetched stats filtered by team, so we look for which team's stats are present
-    # The team_stats key was fetched with ?team=team_id so just return either home/away
-    # that matches — we stored both; use home as fallback
-    return teams.get("home", {}).get("id")
 
 
 def classify_style(avg_stats: dict) -> tuple[str, float]:
